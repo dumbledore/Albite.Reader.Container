@@ -68,6 +68,14 @@
     <Content Include="Assets\WideLogo.scale-240.png" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="Albite.Core">
+      <HintPath>..\External\Albite.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Albite.Core.WindowsPhone">
+      <HintPath>..\External\Albite.Core.WindowsPhone.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Albite.Reader.Container.Test\Albite.Reader.Container.Test.csproj">
       <Project>{ea514e6f-0aa0-42f0-9b89-8fcf43cbaa60}</Project>
       <Name>Albite.Reader.Container.Test</Name>
