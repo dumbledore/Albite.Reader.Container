@@ -35,6 +35,10 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- A reference to the entire .NET Framework is automatically included -->
+    <ProjectReference Include="..\Albite.Reader.Container\Albite.Reader.Container.csproj">
+      <Project>{8269481c-6368-4c1c-bcaa-fc3e7252510e}</Project>
+      <Name>Albite.Reader.Container</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <TargetPlatform Include="WindowsPhoneApp, Version=8.1" />

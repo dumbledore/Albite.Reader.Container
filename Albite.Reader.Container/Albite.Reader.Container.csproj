@@ -42,6 +42,15 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Source\BookContainer.cs" />
+    <Compile Include="Source\BookContainerException.cs" />
+    <Compile Include="Source\Containers.cs" />
+    <Compile Include="Source\Epub\EpubContainer.cs" />
+    <Compile Include="Source\Epub\EpubXmlFile.cs" />
+    <Compile Include="Source\Epub\NavigationControlFile.cs" />
+    <Compile Include="Source\Epub\OpenContainerFile.cs" />
+    <Compile Include="Source\Epub\OpenPackageFile.cs" />
+    <Compile Include="Source\IContentItem.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Albite.Core">
