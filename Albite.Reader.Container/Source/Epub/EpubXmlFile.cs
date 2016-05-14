@@ -1,8 +1,11 @@
 ﻿using Albite.Storage;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
+
+[assembly: InternalsVisibleTo("Albite.Reader.Container.Test")]
 
 namespace Albite.Reader.Container.Epub
 {
