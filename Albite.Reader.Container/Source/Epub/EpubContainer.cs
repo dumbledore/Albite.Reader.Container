@@ -4,6 +4,7 @@ using Albite.Security.Cryptography;
 using Albite.Storage;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,16 +43,17 @@ namespace Albite.Reader.Container.Epub
             return file;
         }
 
-        private string[] items_;
+        private ReadOnlyCollection<string> items_;
 
-        private string[] getItems()
+        private ReadOnlyCollection<string> getItems()
         {
             if (items_ == null)
             {
                 // Copy the items from the manifest
-                List<string> itemsRes = new List<string>(Opf.Items);
+                HashSet<string> itemsRes = new HashSet<string>(Opf.Items);
 
                 // Don't forget to add the OCF, OPF and NCX
+                // in case they are missing
                 itemsRes.Add(OpenContainerFile.Path);
                 itemsRes.Add(Ocf.OpfPath);
                 if (Opf.NcxPath != null)
@@ -59,7 +61,9 @@ namespace Albite.Reader.Container.Epub
                     itemsRes.Add(Opf.NcxPath);
                 }
 
-                items_ = itemsRes.ToArray();
+                string[] itemsArray = new string[itemsRes.Count];
+                itemsRes.CopyTo(itemsArray);
+                items_ = new ReadOnlyCollection<string>(itemsArray);
             }
 
             return items_;
@@ -99,10 +103,10 @@ namespace Albite.Reader.Container.Epub
             string path, CancellationToken cancelToken, IProgress<double> progress)
         {
             bool hadErrors = false;
-            string[] items = getItems();
+            ReadOnlyCollection<string> items = getItems();
 
             int i = 0;
-            double itemCount = items.Length;
+            double itemCount = items.Count;
 
             StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(path);
 
