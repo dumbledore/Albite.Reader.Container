@@ -1,6 +1,7 @@
 ﻿using Albite.Storage;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace Albite.Reader.Container.Epub
@@ -15,15 +16,21 @@ namespace Albite.Reader.Container.Epub
 
         public string OpfPath { get; private set; }
 
-        public OpenContainerFile(IContainer container)
+        private OpenContainerFile(IContainer container)
             : base(container, Path)
         {
-            processDocument();
         }
 
-        private void processDocument()
+        public static async Task<OpenContainerFile> CreateAsync(IContainer container)
         {
-            XDocument doc = GetDocument();
+            OpenContainerFile file = new OpenContainerFile(container);
+            await file.initAsync();
+            return file;
+        }
+
+        private async Task initAsync()
+        {
+            XDocument doc = await GetDocumentAsync();
 
             IEnumerable<XElement> elements = doc.Descendants(XmlNamespace + "rootfile");
             Assert(elements.Count() > 0, "No rootfile element");

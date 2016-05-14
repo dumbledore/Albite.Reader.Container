@@ -3,19 +3,21 @@ using Albite.Storage;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 
 namespace Albite.Reader.Container
 {
     public static class Containers
     {
-        public static BookContainer Create(IContainer container, string extension)
+        public async static Task<BookContainer> CreateAsync(
+            IContainer container, string extension)
         {
             extension = extension.ToLowerInvariant();
 
             switch (extension)
             {
                 case ".epub":
-                    return new EpubContainer(container);
+                    return await EpubContainer.CreateAsync(container);
             }
 
             throw new InvalidOperationException("Unknown container type");

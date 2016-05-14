@@ -5,6 +5,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace Albite.Reader.Container.Epub
@@ -28,13 +29,20 @@ namespace Albite.Reader.Container.Epub
         private NavObject.GetPathForDelegate getPathForDelegate;
         private NavObject.ReportErrorDelegate reportErrorDelegate;
 
-        public NavigationControlFile(IContainer container, string filename)
+        private NavigationControlFile(IContainer container, string filename)
             : base(container, filename)
         {
             getPathForDelegate = new NavObject.GetPathForDelegate(getPathFor);
             reportErrorDelegate = new NavObject.ReportErrorDelegate(reportError);
             HadErrors = false;
-            processDocument();
+        }
+
+        public async static Task<NavigationControlFile> CreateAsync(
+            IContainer container, string filename)
+        {
+            NavigationControlFile file = new NavigationControlFile(container, filename);
+            await file.initAsync();
+            return file;
         }
 
         public class NavMap : NavObject, ITree<IContentItem>
@@ -321,9 +329,9 @@ namespace Albite.Reader.Container.Epub
             }
         }
 
-        private void processDocument()
+        private async Task initAsync()
         {
-            XDocument doc = GetDocument();
+            XDocument doc = await GetDocumentAsync();
 
             // Get the root and check if the root has the correct name
             XElement rootElement = doc.Root;

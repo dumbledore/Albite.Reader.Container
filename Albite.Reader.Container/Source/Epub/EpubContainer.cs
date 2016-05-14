@@ -4,9 +4,11 @@ using Albite.Security.Cryptography;
 using Albite.Storage;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Security.Cryptography.Core;
+using Windows.Storage;
 
 namespace Albite.Reader.Container.Epub
 {
@@ -26,10 +28,18 @@ namespace Albite.Reader.Container.Epub
         ///     If true, non-fatal errors when using this container won't cause
         ///     an exception. Use HadErrors to check if there were any.
         /// </param>
-        public EpubContainer(IContainer container, bool fallback = true) : base(fallback)
+        private EpubContainer(IContainer container, bool fallback)
+            : base(fallback)
         {
             this.container = container;
-            processDocuments();
+        }
+
+        public static async Task<EpubContainer> CreateAsync(
+            IContainer container, bool fallback = true)
+        {
+            EpubContainer file = new EpubContainer(container, fallback);
+            await file.initAsync();
+            return file;
         }
 
         private string[] items_;
@@ -85,16 +95,7 @@ namespace Albite.Reader.Container.Epub
             get { return Ncx != null ? Ncx.NavigationMap : null; }
         }
 
-        public override Task<bool> InstallAsync(
-            string path, CancellationToken cancelToken, IProgress<double> progress)
-        {
-            return Task<bool>.Run(() =>
-                {
-                    return Install(path, cancelToken, progress);
-                }, cancelToken);
-        }
-
-        private bool Install(
+        public async override Task<bool> InstallAsync(
             string path, CancellationToken cancelToken, IProgress<double> progress)
         {
             bool hadErrors = false;
@@ -103,13 +104,25 @@ namespace Albite.Reader.Container.Epub
             int i = 0;
             double itemCount = items.Length;
 
+            StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(path);
+
             foreach (string item in items)
             {
                 cancelToken.ThrowIfCancellationRequested();
 
                 try
                 {
-                    // TODO
+                    // file API expects paths to use forward slash only
+                    StorageFile file = await folder.CreateFileAsync(item.Replace('/', '\\'));
+                    using (var output = await file.OpenAsync(FileAccessMode.ReadWrite))
+                    {
+                        IContainerEntry entry = await GetEntryAsync(item);
+                        using (Stream input = await entry.OpenAsync())
+                        {
+                            // CopyToAsync fails on Windows Phone
+                            input.CopyTo(output.AsStream());
+                        }
+                    }
                 }
                 catch (Exception e)
                 {
@@ -159,22 +172,22 @@ namespace Albite.Reader.Container.Epub
             container.Dispose();
         }
 
-        private void processDocuments()
+        private async Task initAsync()
         {
             try
             {
                 // Read the container and extract the location to the OPF
-                Ocf = new OpenContainerFile(container);
+                Ocf = await OpenContainerFile.CreateAsync(container);
 
                 // Read the manifest, spine & (optionally) metadata, .
-                Opf = new OpenPackageFile(container, Ocf.OpfPath);
+                Opf = await OpenPackageFile.CreateAsync(container, Ocf.OpfPath);
 
                 // Read the table of contents. Don't crash on error.
                 try
                 {
                     if (Opf.NcxPath != null)
                     {
-                        Ncx = new NavigationControlFile(container, Opf.NcxPath);
+                        Ncx = await NavigationControlFile.CreateAsync(container, Opf.NcxPath);
                     }
                     else
                     {

@@ -1,5 +1,6 @@
 ﻿using Albite.Storage;
 using System.IO;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -20,14 +21,18 @@ namespace Albite.Reader.Container.Epub
             UriResolver = new RelativeUriResolver(filename);
         }
 
-        protected XDocument GetDocument()
+        protected async Task<XDocument> GetDocumentAsync()
         {
-            IContainerEntry entry = Container.GetEntryAsync(Filename).Result;
-            using (Stream stream = entry.OpenAsync().Result)
+            IContainerEntry entry = await Container.GetEntryAsync(Filename);
+            using (Stream stream = await entry.OpenAsync())
             {
                 // Setup the reader so that XDocument won't waste time on
                 // comments and whitespace.
                 XmlReaderSettings settings = new XmlReaderSettings();
+
+                // Dtd Processing needs to be disabled.
+                // Parsing apparently is no longer supported.
+                settings.DtdProcessing = DtdProcessing.Ignore;
                 settings.IgnoreComments = true;
                 settings.IgnoreWhitespace = true;
 

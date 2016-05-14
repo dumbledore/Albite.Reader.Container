@@ -2,6 +2,7 @@
 using Albite.Storage;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace Albite.Reader.Container.Epub
@@ -29,11 +30,18 @@ namespace Albite.Reader.Container.Epub
 
         private Dictionary<string, string> items = new Dictionary<string, string>();
 
-        public OpenPackageFile(IContainer container, string filename)
+        private OpenPackageFile(IContainer container, string filename)
             : base(container, filename)
         {
             HadErrors = false;
-            processDocument();
+        }
+
+        public static async Task<OpenPackageFile> CreateAsync(
+            IContainer container, string filename)
+        {
+            OpenPackageFile file = new OpenPackageFile(container, filename);
+            await file.initAsync();
+            return file;
         }
 
         public IEnumerable<string> Items
@@ -72,12 +80,11 @@ namespace Albite.Reader.Container.Epub
             return items.ContainsValue(path);
         }
 
-        // IMPLEMENTATION
-        private void processDocument()
+        private async Task initAsync()
         {
             string xmlns = XmlNamespaceOpf;
 
-            XDocument doc = GetDocument();
+            XDocument doc = await GetDocumentAsync();
 
             // Get the root and check if the root has the correct name
             XElement rootElement = doc.Root;
