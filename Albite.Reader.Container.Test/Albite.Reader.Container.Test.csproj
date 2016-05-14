@@ -53,6 +53,25 @@
       <HintPath>..\External\Albite.Core.dll</HintPath>
     </Reference>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Invalid\Fail\01.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\02.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\03.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\04.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\05.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\06.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Fail\07.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\01.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\02.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\03.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\04.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\05.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\06.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\07.epub" />
+    <EmbeddedResource Include="Resources\Invalid\Pass\08.epub" />
+    <EmbeddedResource Include="Resources\Valid\aliceDynamic.epub" />
+    <EmbeddedResource Include="Resources\Valid\idpf.epub" />
+  </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\Portable\$(TargetFrameworkVersion)\Microsoft.Portable.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
