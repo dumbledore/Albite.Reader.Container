@@ -26,14 +26,9 @@ namespace Albite.Reader.Container.Epub
         /// </summary>
         public bool HadErrors { get; private set; }
 
-        private NavObject.GetPathForDelegate getPathForDelegate;
-        private NavObject.ReportErrorDelegate reportErrorDelegate;
-
         private NavigationControlFile(IContainer container, string filename)
             : base(container, filename)
         {
-            getPathForDelegate = new NavObject.GetPathForDelegate(getPathFor);
-            reportErrorDelegate = new NavObject.ReportErrorDelegate(reportError);
             HadErrors = false;
         }
 
@@ -45,7 +40,7 @@ namespace Albite.Reader.Container.Epub
             return file;
         }
 
-        public class NavMap : NavObject, ITree<IContentItem>
+        public class NavMap : ITree<IContentItem>
         {
             public static readonly string ElementName = XmlNamespace + "navMap";
 
@@ -62,12 +57,12 @@ namespace Albite.Reader.Container.Epub
                 return GetEnumerator();
             }
 
-            public NavMap(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath)
+            public NavMap(NavigationControlFile ncf, XElement element)
             {
                 XElement pointElement = element.Element(NavPoint.ElementName);
                 if (pointElement != null)
                 {
-                    Root = new NavPoint(pointElement, reportError, getPath, 0);
+                    Root = new NavPoint(ncf, pointElement, 0);
                 }
             }
         }
@@ -85,19 +80,19 @@ namespace Albite.Reader.Container.Epub
             public INode<IContentItem> NextSibling { get; private set; }
             public IContentItem Value { get { return this; } }
 
-            public NavPoint(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath, int depth)
-                : base(element, reportError, getPath)
+            public NavPoint(NavigationControlFile ncf, XElement element, int depth)
+                : base(ncf, element)
             {
                 XElement child = element.Element(ElementName);
                 if (child != null)
                 {
-                    FirstChild = new NavPoint(child, reportError, getPath, depth + 1);
+                    FirstChild = new NavPoint(ncf, child, depth + 1);
                 }
 
                 IEnumerable<XElement> nextElements = element.ElementsAfterSelf(ElementName);
                 if (nextElements.Count() > 0)
                 {
-                    NextSibling = new NavPoint(nextElements.First(), reportError, getPath, depth);
+                    NextSibling = new NavPoint(ncf, nextElements.First(), depth);
                 }
             }
         }
@@ -108,13 +103,13 @@ namespace Albite.Reader.Container.Epub
 
             public NavTarget FirstTarget { get; private set; }
 
-            public NavList(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath)
-                : base(element, reportError)
+            public NavList(NavigationControlFile ncf, XElement element)
+                : base(ncf, element)
             {
                 XElement targetElement = element.Element(NavTarget.ElementName);
                 if (targetElement != null)
                 {
-                    FirstTarget = new NavTarget(targetElement, reportError, getPath);
+                    FirstTarget = new NavTarget(ncf, targetElement);
                 }
             }
         }
@@ -125,13 +120,13 @@ namespace Albite.Reader.Container.Epub
 
             public NavTarget NextSibling { get; protected set; }
 
-            public NavTarget(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath)
-                : base(element, reportError, getPath)
+            public NavTarget(NavigationControlFile ncf, XElement element)
+                : base(ncf, element)
             {
                 IEnumerable<XElement> nextElements = element.ElementsAfterSelf(ElementName);
                 if (nextElements.Count() > 0)
                 {
-                    NextSibling = new NavTarget(nextElements.First(), reportError, getPath);
+                    NextSibling = new NavTarget(ncf, nextElements.First());
                 }
             }
         }
@@ -143,88 +138,52 @@ namespace Albite.Reader.Container.Epub
 
             public string Src { get; private set; }
 
-            public NavContent(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath)
-                : base(element, reportError)
+            public NavContent(NavigationControlFile ncf, XElement element)
+                : base(ncf, element)
             {
                 XElement contentElement = element.Element(elementName);
                 if (contentElement == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no content element");
-                    }
+                    ncf.reportError("no content element");
                     return;
                 }
 
                 XAttribute srcAttribute = contentElement.Attribute(attributeName);
                 if (srcAttribute == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no src attribute");
-                    }
+                    ncf.reportError("no src attribute");
                     return;
                 }
 
-                Src = srcAttribute.Value;
-
-                // If the GetPath delegate is available, pass the path through it.
-                // It doesn't look perfectly readable this way, but it's
-                // the way to get our abstraction.
-                if (getPath != null)
-                {
-                    Src = getPath(Src);
-                }
+                Src = ncf.getPathFor(srcAttribute.Value);
             }
         }
 
-        public abstract class  NavLabel : NavObject
+        public abstract class  NavLabel
         {
             private static readonly string labelName = XmlNamespace + "navLabel";
             private static readonly string textName = XmlNamespace + "text";
 
             public string Label { get; private set; }
 
-            public NavLabel(XElement element, ReportErrorDelegate reportError)
+            public NavLabel(NavigationControlFile ncf, XElement element)
             {
                 XElement labelElement = element.Element(labelName);
                 if (labelElement == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no label element");
-                    }
+                    ncf.reportError("no label element");
                     return;
                 }
 
                 XElement textElement = labelElement.Element(textName);
                 if (textElement == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("No text element");
-                    }
+                    ncf.reportError("No text element");
                     return;
                 }
 
                 Label = textElement.Value;
             }
-        }
-
-        public abstract class NavObject
-        {
-            /// <summary>
-            /// Report an error.
-            /// </summary>
-            /// <param name="msg">error message</param>
-            public delegate void ReportErrorDelegate(string msg);
-
-            /// <summary>
-            /// Gets the Uri path for a path.
-            /// </summary>
-            /// <param name="path">path</param>
-            /// <returns></returns>
-            public delegate string GetPathForDelegate(string path);
         }
 
         public enum GuideType
@@ -249,7 +208,7 @@ namespace Albite.Reader.Container.Epub
             Unknown,
         }
 
-        public class GuideReference : NavObject
+        public class GuideReference
         {
             public static readonly string ElementName = XmlNamespace + "reference";
 
@@ -257,17 +216,14 @@ namespace Albite.Reader.Container.Epub
             public string Title { get; private set; }
             public string Href { get; private set; }
 
-            public GuideReference(XElement element, ReportErrorDelegate reportError, GetPathForDelegate getPath)
+            public GuideReference(NavigationControlFile ncf, XElement element)
             {
                 GuideType = GuideType.Unknown;
 
                 XAttribute typeAttribute = element.Attribute("type");
                 if (typeAttribute == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no type attribute");
-                    }
+                    ncf.reportError("no type attribute");
                 }
                 else
                 {
@@ -290,20 +246,14 @@ namespace Albite.Reader.Container.Epub
                     }
                     catch (Exception)
                     {
-                        if (reportError != null)
-                        {
-                            reportError("unknown guide type " + guideType);
-                        }
+                        ncf.reportError("unknown guide type " + guideType);
                     }
                 }
 
                 XAttribute titleAttribute = element.Attribute("title");
                 if (titleAttribute == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no title attribute for guide ref");
-                    }
+                    ncf.reportError("no title attribute for guide ref");
                 }
                 else
                 {
@@ -313,18 +263,11 @@ namespace Albite.Reader.Container.Epub
                 XAttribute hrefAttribute = element.Attribute("href");
                 if (hrefAttribute == null)
                 {
-                    if (reportError != null)
-                    {
-                        reportError("no href attribute for guide ref");
-                    }
+                    ncf.reportError("no href attribute for guide ref");
                 }
                 else
                 {
-                    Href = hrefAttribute.Value;
-                    if (getPath != null)
-                    {
-                        Href = getPath(Href);
-                    }
+                    Href = ncf.getPathFor(hrefAttribute.Value);
                 }
             }
         }
@@ -359,7 +302,7 @@ namespace Albite.Reader.Container.Epub
                 return;
             }
 
-            NavigationMap = new NavMap(navMapElement, reportErrorDelegate, getPathForDelegate);
+            NavigationMap = new NavMap(this, navMapElement);
         }
 
         private void processNavLists(XElement rootElement)
@@ -376,7 +319,7 @@ namespace Albite.Reader.Container.Epub
 
             foreach (XElement element in elements)
             {
-                navigationLists.Add(new NavList(element, reportErrorDelegate, getPathForDelegate));
+                navigationLists.Add(new NavList(this, element));
             }
 
             NavigationLists = navigationLists;
@@ -399,7 +342,7 @@ namespace Albite.Reader.Container.Epub
 
             foreach (XElement element in elements)
             {
-                guideReferences.Add(new GuideReference(element, reportErrorDelegate, getPathForDelegate));
+                guideReferences.Add(new GuideReference(this, element));
             }
 
             GuideReferences = guideReferences;
