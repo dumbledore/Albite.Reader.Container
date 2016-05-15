@@ -15,7 +15,7 @@ namespace Albite.Reader.Container.Epub
 {
     public class EpubContainer : BookContainer
     {
-        private IContainer container;
+        private IContainer _container;
 
         internal OpenContainerFile Ocf { get; private set; }
         internal OpenPackageFile Opf { get; private set; }
@@ -32,7 +32,7 @@ namespace Albite.Reader.Container.Epub
         private EpubContainer(IContainer container, bool fallback)
             : base(fallback)
         {
-            this.container = container;
+            this._container = container;
         }
 
         public static async Task<EpubContainer> CreateAsync(
@@ -43,11 +43,10 @@ namespace Albite.Reader.Container.Epub
             return file;
         }
 
-        private ReadOnlyCollection<string> items_;
-
+        private ReadOnlyCollection<string> _items;
         private ReadOnlyCollection<string> getItems()
         {
-            if (items_ == null)
+            if (_items == null)
             {
                 // Copy the items from the manifest
                 HashSet<string> itemsRes = new HashSet<string>(Opf.Items);
@@ -63,10 +62,10 @@ namespace Albite.Reader.Container.Epub
 
                 string[] itemsArray = new string[itemsRes.Count];
                 itemsRes.CopyTo(itemsArray);
-                items_ = new ReadOnlyCollection<string>(itemsArray);
+                _items = new ReadOnlyCollection<string>(itemsArray);
             }
 
-            return items_;
+            return _items;
         }
 
         public override IEnumerable<string> Items
@@ -159,7 +158,7 @@ namespace Albite.Reader.Container.Epub
                 || entryName == Ocf.OpfPath
                 || entryName == Opf.NcxPath)
             {
-                return await container.GetEntryAsync(entryName);
+                return await _container.GetEntryAsync(entryName);
             }
 
             throw new BookContainerException("Entity not found in book");
@@ -167,13 +166,13 @@ namespace Albite.Reader.Container.Epub
 
         public override byte[] ComputeHash(HashAlgorithmProvider provider)
         {
-            IHashable h = (IHashable)container;
+            IHashable h = (IHashable)_container;
             return h.ComputeHash(provider);
         }
 
         public override void Dispose()
         {
-            container.Dispose();
+            _container.Dispose();
         }
 
         private async Task initAsync()
@@ -181,17 +180,17 @@ namespace Albite.Reader.Container.Epub
             try
             {
                 // Read the container and extract the location to the OPF
-                Ocf = await OpenContainerFile.CreateAsync(container);
+                Ocf = await OpenContainerFile.CreateAsync(_container);
 
                 // Read the manifest, spine & (optionally) metadata, .
-                Opf = await OpenPackageFile.CreateAsync(container, Ocf.OpfPath);
+                Opf = await OpenPackageFile.CreateAsync(_container, Ocf.OpfPath);
 
                 // Read the table of contents. Don't crash on error.
                 try
                 {
                     if (Opf.NcxPath != null)
                     {
-                        Ncx = await NavigationControlFile.CreateAsync(container, Opf.NcxPath);
+                        Ncx = await NavigationControlFile.CreateAsync(_container, Opf.NcxPath);
                     }
                     else
                     {

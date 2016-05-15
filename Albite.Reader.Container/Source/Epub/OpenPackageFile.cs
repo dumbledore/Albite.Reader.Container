@@ -28,7 +28,7 @@ namespace Albite.Reader.Container.Epub
 
         public IEnumerable<string> Spine { get; private set; }
 
-        private Dictionary<string, string> items = new Dictionary<string, string>();
+        private Dictionary<string, string> _items = new Dictionary<string, string>();
 
         private OpenPackageFile(IContainer container, string filename)
             : base(container, filename)
@@ -46,12 +46,12 @@ namespace Albite.Reader.Container.Epub
 
         public IEnumerable<string> Items
         {
-            get { return items.Values; }
+            get { return _items.Values; }
         }
 
         public IEnumerable<string> ItemIds
         {
-            get { return items.Keys; }
+            get { return _items.Keys; }
         }
 
         /// <summary>
@@ -61,9 +61,9 @@ namespace Albite.Reader.Container.Epub
         /// <returns>item path</returns>
         public string Item(string id)
         {
-            if (items.ContainsKey(id))
+            if (_items.ContainsKey(id))
             {
-                return items[id];
+                return _items[id];
             }
 
             return null;
@@ -77,7 +77,7 @@ namespace Albite.Reader.Container.Epub
         /// <returns>true if there is an item with that path</returns>
         public bool ContainsItem(string path)
         {
-            return items.ContainsValue(path);
+            return _items.ContainsValue(path);
         }
 
         private async Task initAsync()
@@ -111,10 +111,10 @@ namespace Albite.Reader.Container.Epub
                 processMetadata(dcMetadataElement != null ? dcMetadataElement : metadataElement);
 
                 // The cover needs to point to the path, not the id
-                if (Cover != null && items.ContainsKey(Cover))
+                if (Cover != null && _items.ContainsKey(Cover))
                 {
                     // id -> path
-                    Cover = items[Cover];
+                    Cover = _items[Cover];
                 }
                 else
                 {
@@ -153,7 +153,7 @@ namespace Albite.Reader.Container.Epub
                     continue;
                 }
 
-                items[id.Value] = path;
+                _items[id.Value] = path;
             }
         }
 
@@ -184,9 +184,9 @@ namespace Albite.Reader.Container.Epub
                 //    only one id associated with it. That is, there can be two different ids
                 //    pointing to the same resource.
                 // 2. Every spine item with the same id must be featured only once in the spine
-                if (items.ContainsKey(idref.Value))
+                if (_items.ContainsKey(idref.Value))
                 {
-                    spine.Add(items[idref.Value]);
+                    spine.Add(_items[idref.Value]);
                 }
                 else
                 {
@@ -208,13 +208,13 @@ namespace Albite.Reader.Container.Epub
                 return;
             }
 
-            if (!items.ContainsKey(ncxAttribute.Value))
+            if (!_items.ContainsKey(ncxAttribute.Value))
             {
                 Logger.LogMessage("Couldn't find the path for the ncx with id {0}", ncxAttribute.Value);
                 return;
             }
 
-            NcxPath = items[ncxAttribute.Value];
+            NcxPath = _items[ncxAttribute.Value];
         }
 
         private void processMetadata(XElement metadataElement)

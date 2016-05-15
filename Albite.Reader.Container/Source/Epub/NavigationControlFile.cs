@@ -133,22 +133,22 @@ namespace Albite.Reader.Container.Epub
 
         public abstract class NavContent : NavLabel
         {
-            private static readonly string elementName = XmlNamespace + "content";
-            private static readonly string attributeName = "src";
+            private static readonly string ElementName = XmlNamespace + "content";
+            private static readonly string AttributeName = "src";
 
             public string Src { get; private set; }
 
             public NavContent(NavigationControlFile ncf, XElement element)
                 : base(ncf, element)
             {
-                XElement contentElement = element.Element(elementName);
+                XElement contentElement = element.Element(ElementName);
                 if (contentElement == null)
                 {
                     ncf.reportError("no content element");
                     return;
                 }
 
-                XAttribute srcAttribute = contentElement.Attribute(attributeName);
+                XAttribute srcAttribute = contentElement.Attribute(AttributeName);
                 if (srcAttribute == null)
                 {
                     ncf.reportError("no src attribute");
@@ -161,21 +161,21 @@ namespace Albite.Reader.Container.Epub
 
         public abstract class  NavLabel
         {
-            private static readonly string labelName = XmlNamespace + "navLabel";
-            private static readonly string textName = XmlNamespace + "text";
+            private static readonly string LabelName = XmlNamespace + "navLabel";
+            private static readonly string TextName = XmlNamespace + "text";
 
             public string Label { get; private set; }
 
             public NavLabel(NavigationControlFile ncf, XElement element)
             {
-                XElement labelElement = element.Element(labelName);
+                XElement labelElement = element.Element(LabelName);
                 if (labelElement == null)
                 {
                     ncf.reportError("no label element");
                     return;
                 }
 
-                XElement textElement = labelElement.Element(textName);
+                XElement textElement = labelElement.Element(TextName);
                 if (textElement == null)
                 {
                     ncf.reportError("No text element");
